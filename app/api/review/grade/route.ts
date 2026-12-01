@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/db/prisma';
+import { getPrisma } from '@/lib/db/prisma';
 import { calculateNextReview } from '@/lib/fsrs/scheduler';
 import { getOrCreateUser } from '@/lib/auth';
 
@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const item = await prisma.sRSItem.findUnique({ where: { id: srsItemId } });
+    const item = await getPrisma().sRSItem.findUnique({ where: { id: srsItemId } });
 
     if (!item) {
       return NextResponse.json({ error: 'Item not found' }, { status: 404 });
@@ -40,11 +40,11 @@ export async function POST(request: NextRequest) {
       { rating: rating as 1 | 2 | 3 | 4, responseTime }
     );
 
-    await prisma.reviewEvent.create({
+    await getPrisma().reviewEvent.create({
       data: { userId: user.id, srsItemId, rating: Number(rating), responseTime, response },
     });
 
-    const updatedItem = await prisma.sRSItem.update({
+    const updatedItem = await getPrisma().sRSItem.update({
       where: { id: srsItemId },
       data: {
         difficulty: updatedMetrics.difficulty,

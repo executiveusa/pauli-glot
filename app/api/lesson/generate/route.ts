@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { generateStory } from '@/lib/ai/story-generator';
 import { scoreComprehensibility } from '@/lib/ai/comprehensibility-scorer';
 import { buildContext } from '@/lib/rag/search';
-import { prisma } from '@/lib/db/prisma';
+import { getPrisma } from '@/lib/db/prisma';
 import { getOrCreateUser } from '@/lib/auth';
 import { checkRateLimit } from '@/lib/rate-limit';
 
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
       personalizedContext
     );
 
-    const storyModule = await prisma.storyModule.create({
+    const storyModule = await getPrisma().storyModule.create({
       data: {
         title: `Lesson: ${targetStructures.join(', ')}`,
         phaseA: story.phaseA,
@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Create a story session to track lesson progress
-    await prisma.storySession.create({
+    await getPrisma().storySession.create({
       data: { userId: user.id, storyModuleId: storyModule.id },
     });
 

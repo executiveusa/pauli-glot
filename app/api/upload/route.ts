@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/db/prisma';
+import { getPrisma } from '@/lib/db/prisma';
 import { extractText } from '@/lib/upload/file-parser';
 import { chunkText, chunkSubtitleSegments } from '@/lib/upload/chunker';
 import { embedChunks } from '@/lib/upload/embedder';
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const asset = await prisma.uploadedAsset.create({
+    const asset = await getPrisma().uploadedAsset.create({
       data: {
         userId: user.id,
         fileName,
@@ -70,13 +70,13 @@ export async function POST(request: NextRequest) {
         : chunkText(parsed.text);
 
     if (rawChunks.length === 0) {
-      await prisma.uploadedAsset.delete({ where: { id: asset.id } });
+      await getPrisma().uploadedAsset.delete({ where: { id: asset.id } });
       return NextResponse.json({ error: 'File produced no usable text chunks' }, { status: 422 });
     }
 
     const embeddings = await embedChunks(rawChunks.map(c => c.content));
 
-    await prisma.assetChunk.createMany({
+    await getPrisma().assetChunk.createMany({
       data: rawChunks.map((chunk, i) => ({
         assetId: asset.id,
         chunkIndex: chunk.index,
@@ -109,7 +109,7 @@ export async function GET() {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const assets = await prisma.uploadedAsset.findMany({
+  const assets = await getPrisma().uploadedAsset.findMany({
     where: { userId: user.id },
     select: {
       id: true,
