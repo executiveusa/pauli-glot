@@ -1,7 +1,7 @@
 // Cosine similarity search over stored chunk embeddings
 // Using in-memory computation since we're on SQLite (no pgvector)
 
-import { prisma } from '@/lib/db/prisma';
+import { getPrisma } from '@/lib/db/prisma';
 import { embedQuery } from '@/lib/upload/embedder';
 
 export interface SearchResult {
@@ -31,7 +31,7 @@ export async function searchChunks(
   topK = 5,
 ): Promise<SearchResult[]> {
   // Get all chunks for this user's assets
-  const assets = await prisma.uploadedAsset.findMany({
+  const assets = await getPrisma().uploadedAsset.findMany({
     where: { userId },
     select: { id: true },
   });
@@ -40,7 +40,7 @@ export async function searchChunks(
 
   const assetIds = assets.map(a => a.id);
 
-  const chunks = await prisma.assetChunk.findMany({
+  const chunks = await getPrisma().assetChunk.findMany({
     where: {
       assetId: { in: assetIds },
       embedding: { not: null },

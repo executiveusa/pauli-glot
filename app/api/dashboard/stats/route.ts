@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/db/prisma';
+import { getPrisma } from '@/lib/db/prisma';
 import { getOrCreateUser } from '@/lib/auth';
 
 export async function GET() {
@@ -20,20 +20,20 @@ export async function GET() {
       reviewedItems,
       learnerState,
     ] = await Promise.all([
-      prisma.storySession.count({
+      getPrisma().storySession.count({
         where: { userId: user.id, completedAt: { not: null } },
       }),
-      prisma.sRSItem.count({
+      getPrisma().sRSItem.count({
         where: { userId: user.id, nextReviewAt: { lte: now } },
       }),
-      prisma.reviewEvent.count({
+      getPrisma().reviewEvent.count({
         where: { userId: user.id, createdAt: { gte: weekAgo } },
       }),
-      prisma.sRSItem.count({ where: { userId: user.id } }),
-      prisma.sRSItem.count({
+      getPrisma().sRSItem.count({ where: { userId: user.id } }),
+      getPrisma().sRSItem.count({
         where: { userId: user.id, reviewCount: { gt: 0 } },
       }),
-      prisma.learnerState.findUnique({ where: { userId: user.id } }),
+      getPrisma().learnerState.findUnique({ where: { userId: user.id } }),
     ]);
 
     const weeklyDenominator = weeklyReviews + dueReviews;

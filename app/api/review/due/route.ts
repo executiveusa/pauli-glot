@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/db/prisma';
+import { getPrisma } from '@/lib/db/prisma';
 import { getOrCreateUser } from '@/lib/auth';
 import type { SRSItem } from '@prisma/client';
 
@@ -14,14 +14,14 @@ export async function GET() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    const dueItems = await prisma.sRSItem.findMany({
+    const dueItems = await getPrisma().sRSItem.findMany({
       where: { userId: user.id, nextReviewAt: { lte: now } },
       take: 20,
       orderBy: { difficulty: 'asc' },
     });
 
     // Use DB aggregation instead of in-memory loop
-    const allItems = await prisma.sRSItem.findMany({
+    const allItems = await getPrisma().sRSItem.findMany({
       where: { userId: user.id },
       select: { nextReviewAt: true },
     });

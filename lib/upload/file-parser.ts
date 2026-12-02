@@ -1,7 +1,7 @@
 // Extract plain text from uploaded files
 // Supports: PDF, SRT/VTT subtitles, plain text
 
-import { readFileSync } from 'fs';
+
 
 export interface ParsedContent {
   text: string;
@@ -43,15 +43,14 @@ export async function extractText(
 
 async function extractPDF(buffer: Buffer): Promise<ParsedContent> {
   try {
-    // Dynamically import pdf-parse (CommonJS module)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const mod = await import('pdf-parse') as any;
-    const pdfParse = mod.default ?? mod;
-    const data = await pdfParse(buffer);
-    return {
-      text: data.text.replace(/\s+/g, ' ').trim(),
-      type: 'pdf',
-    };
+    const { PDFParse } = await import('pdf-parse');
+    const parser = new PDFParse({ data: new Uint8Array(buffer) });
+    try {
+      const data = await parser.getText();
+      return { text: data.text.replace(/\s+/g, ' ').trim(), type: 'pdf' };
+    } finally {
+      await parser.destroy();
+    }
   } catch (err) {
     console.error('PDF extraction failed:', err);
     throw new Error('Failed to parse PDF. Try uploading a text file instead.');
