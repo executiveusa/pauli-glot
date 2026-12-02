@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
 
-    if (!file) {
+    if (!(file instanceof File)) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 });
     }
 
@@ -55,35 +55,35 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const asset = await getPrisma().uploadedAsset.create({
-      data: {
-        userId: user.id,
-        fileName,
-        fileType: ext,
-        extractedText: parsed.text.slice(0, 10000),
-      },
-    });
-
     const rawChunks =
       parsed.type === 'subtitle' && parsed.segments
         ? chunkSubtitleSegments(parsed.segments)
         : chunkText(parsed.text);
 
     if (rawChunks.length === 0) {
-      await getPrisma().uploadedAsset.delete({ where: { id: asset.id } });
       return NextResponse.json({ error: 'File produced no usable text chunks' }, { status: 422 });
     }
 
     const embeddings = await embedChunks(rawChunks.map(c => c.content));
 
-    await getPrisma().assetChunk.createMany({
-      data: rawChunks.map((chunk, i) => ({
-        assetId: asset.id,
-        chunkIndex: chunk.index,
-        content: chunk.content,
-        embedding: JSON.stringify(embeddings[i]),
-        difficulty: 'A2',
-      })),
+    if (embeddings.length !== rawChunks.length || embeddings.some(e => !e.length || e.some(v => !Number.isFinite(v)))) {
+      throw new Error('Invalid embedding response');
+    }
+    const asset = await getPrisma().uploadedAsset.create({
+      data: {
+        userId: user.id,
+        fileName,
+        fileType: ext,
+        extractedText: parsed.text.slice(0, 10000),
+        chunks: {
+          create: rawChunks.map((chunk, i) => ({
+            chunkIndex: chunk.index,
+            content: chunk.content,
+            embedding: JSON.stringify(embeddings[i]),
+            difficulty: 'A2',
+          })),
+        },
+      },
     });
 
     return NextResponse.json({
